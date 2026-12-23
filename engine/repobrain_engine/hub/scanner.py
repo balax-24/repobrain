@@ -265,7 +265,9 @@ def _finalize_scan_report(report: ScanReport, root: Path, venv_dirs: set[str]) -
             (root / f).exists() for f in ("pytest.ini", "conftest.py")
         )
     report.has_ci = (root / ".github" / "workflows").exists() or (root / ".gitlab-ci.yml").exists()
-    report.has_docker = (root / "Dockerfile").exists() or (root / "docker-compose.yml").exists()
+    report.has_docker = any(
+        (root / name).exists() for name in ("Dockerfile", *_DOCKER_COMPOSE_FILES)
+    )
 
     for name in ("README.md", "readme.md", "README.rst", "README"):
         readme = root / name
@@ -286,13 +288,19 @@ def _finalize_scan_report(report: ScanReport, root: Path, venv_dirs: set[str]) -
 # Config / entry-point / git helpers
 # ---------------------------------------------------------------------------
 
+_DOCKER_COMPOSE_FILES: tuple[str, ...] = (
+    "compose.yaml",
+    "compose.yml",
+    "docker-compose.yaml",
+    "docker-compose.yml",
+)
+
 _CONFIG_FILES: list[str] = [
     "pyproject.toml",
     "package.json",
     "Cargo.toml",
     "go.mod",
-    "docker-compose.yml",
-    "docker-compose.yaml",
+    *_DOCKER_COMPOSE_FILES,
     "Dockerfile",
     "tsconfig.json",
     ".env.example",

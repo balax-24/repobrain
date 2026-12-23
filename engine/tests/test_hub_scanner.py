@@ -3,6 +3,8 @@ import json
 import subprocess
 from pathlib import Path
 
+import pytest
+
 from repobrain_engine.hub._constants import WORKSPACE_ROOT_MODULE_ID
 from repobrain_engine.hub.scanner import (
     ScanReport,
@@ -69,6 +71,28 @@ def test_full_scan_detects_frameworks(tmp_path: Path) -> None:
     report = full_scan(tmp_path)
     assert any("pyproject" in fw.lower() for fw in report.frameworks)
     assert report.has_docker
+
+
+@pytest.mark.parametrize(
+    ("filename", "content", "expected"),
+    [
+        ("Dockerfile", "FROM python:3.12\n", True),
+        ("docker-compose.yml", "services: {}\n", True),
+        ("docker-compose.yaml", "services: {}\n", True),
+        ("compose.yml", "services: {}\n", True),
+        ("compose.yaml", "services: {}\n", True),
+        ("settings.yaml", "key: value\n", False),
+    ],
+)
+def test_full_scan_recognizes_docker_and_compose_files(
+    tmp_path: Path, filename: str, content: str, expected: bool
+) -> None:
+    (tmp_path / filename).write_text(content, encoding="utf-8")
+
+    report = full_scan(tmp_path)
+
+    assert report.has_docker is expected
+    assert (filename in report.config_contents) is expected
 
 
 def test_full_scan_detects_tests(tmp_path: Path) -> None:
